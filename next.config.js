@@ -1,8 +1,7 @@
-// next.config.mjs - Next.js configuration (ES Module)
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  reactStrictMode: true,
-  transpilePackages: ['@supabase/supabase-js'],
+  experimental: {
+    serverComponentsExternalPackages: ["sharp", "@imgly/background-removal-node", "onnxruntime-node"],
+  },
 };
-
 export default nextConfig;

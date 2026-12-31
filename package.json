@@ -1,46 +1,54 @@
 {
-  "name": "closetstylist",
-  "version": "1.0.0",
-  "description": "ClosetStylist (خزانتي) - Your AI-powered closet management app",
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
-  },
-  "keywords": [
-    "closet",
-    "styling",
-    "fashion",
-    "artificial-intelligence"
-  ],
-  "author": "",
-  "license": "ISC",
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "12.31.0"
-    }
-  },
-  "packageManager": "pnpm@12.31.0",
-  "type": "module",
-  "dependencies": {
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.121.0",
-    "clsx": "^2.1.1",
-    "lucide-react": "^1.97.0",
-    "next": "14.2.20",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "tailwind-merge": "^3.7.3"
-  },
-  "devDependencies": {
-    "@types/node": "^26.6.12",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
-    "autoprefixer": "^10.7.1",
-    "postcss": "^8.5.35",
-    "tailwindcss": "~3.4.19",
-    "typescript": "5.8.2"
-  }
+    "name":  "closetstylist",
+    "version":  "1.0.0",
+    "description":  "ClosetStylist (Ø®Ø²Ø§Ù†ØªÙŠ) - Your AI-powered closet management app",
+    "scripts":  {
+                    "dev":  "next dev",
+                    "build":  "next build",
+                    "start":  "next start",
+                    "lint":  "next lint"
+                },
+    "keywords":  [
+                     "closet",
+                     "styling",
+                     "fashion",
+                     "artificial-intelligence"
+                 ],
+    "author":  "",
+    "license":  "ISC",
+    "devEngines":  {
+                       "packageManager":  {
+                                              "name":  "pnpm",
+                                              "version":  "12.31.0"
+                                          }
+                   },
+    "packageManager":  "pnpm@12.31.0",
+    "type":  "module",
+    "dependencies":  {
+                         "@imgly/background-removal-node":  "^1.4.5",
+                         "@supabase/ssr":  "^0.12.7",
+                         "@supabase/supabase-js":  "^2.121.0",
+                         "clsx":  "^2.1.1",
+                         "lucide-react":  "^1.97.0",
+                         "next":  "14.2.20",
+                         "react":  "18.3.1",
+                         "react-dom":  "18.3.1",
+                         "sharp":  "^0.35.6",
+                         "tailwind-merge":  "^3.7.3"
+                     },
+    "devDependencies":  {
+                            "@types/node":  "^26.6.12",
+                            "@types/react":  "^19.3.4",
+                            "@types/react-dom":  "^19.3.0",
+                            "autoprefixer":  "^10.7.1",
+                            "postcss":  "^8.5.35",
+                            "tailwindcss":  "~3.4.19",
+                            "typescript":  "5.8.2"
+                        },
+    "pnpm":  {
+                 "onlyBuiltDependencies":  [
+                                               "sharp",
+                                               "onnxruntime-node"
+                                           ]
+             }
 }
