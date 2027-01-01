@@ -13,7 +13,7 @@ export default function OutfitEditPage() {
                     href="/outfit/[id]"
                     className="inline-flex items-center gap-2 text-gray-600 hover:text-emerald-600 font-medium mb-8"
                 >
-                    ← العودة للتنسيق الأصلي
+                    ← عودة للتنسيق الأصلي
                 </Link>
 
                 <h1 className="text-3xl font-bold text-gray-900 mb-8">"تعديل التنسيق":</h1>

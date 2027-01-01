@@ -1,7 +1,5 @@
 'use client';
 
-import { useState } from 'react';
-
 export default function PublicOutfitPage({ params }: { params: Promise<{ token: string }> }) {
     const { token } = await params();
     const [isRevoked, setIsRevoked] = useState(false);
