@@ -1,5 +1,6 @@
 'use client';
 
+import { useSession } from '@/lib/session';
 import Link from 'next/link';
 
 export default function PrivacyPage() {
@@ -38,19 +39,9 @@ export default function PrivacyPage() {
                     </ul>
                 </section>
 
-                {/* Data Security */}
-                <section className="bg-white rounded-2xl shadow-xl p-8 mb-6">
-                    <h2 className="text-xl font-semibold text-gray-900 mb-4">3. أمن البيانات</h2>
-                    <ul className="list-disc list-inside text-gray-700 space-y-2 ml-4">
-                        <li>نستخدم التشفير من طرف إلى طرف لحماية بياناتك.</li>
-                        <li>بيانات الصور تخضع لأنظمة أمان Supabase Storage.</li>
-                        <li>تخزين البيانات في خوادم آمنة مع نسخ احتياطية دورية.</li>
-                    </ul>
-                </section>
-
                 {/* Your Rights */}
-                <section className="bg-white rounded-2xl shadow-xl p-8 mb-6">
-                    <h2 className="text-xl font-semibold text-gray-900 mb-4">4. حقوقك</h2>
+                <section className="bg-white rounded-2xl shadow-xl p-8">
+                    <h2 className="text-xl font-semibold text-gray-900 mb-4">3. حقوقك</h2>
                     <ul className="list-disc list-inside text-gray-700 space-y-2 ml-4">
                         <li><strong>حق الوصول:</strong> يمكنك طلب نسخة من بياناتك.</li>
                         <li><strong>حق التعديل:</strong> تعديل معلوماتك الشخصية في إعداداتك.</li>
@@ -59,18 +50,13 @@ export default function PrivacyPage() {
                 </section>
 
                 {/* Contact */}
-                <section className="bg-white rounded-2xl shadow-xl p-8">
-                    <h2 className="text-xl font-semibold text-gray-900 mb-4">5. ملاحظات</h2>
+                <section className="bg-white rounded-2xl shadow-xl p-8 mt-6">
+                    <h2 className="text-xl font-semibold text-gray-900 mb-4">4. ملاحظات</h2>
                     <p className="text-gray-700 leading-relaxed mb-4">
                         نحن نلتزم بتطوير سياسة الخصوصية باستمرار مع تطور التكنولوجيا. إذا كنت لديهم أي استفسارات، اتصل بنا على:
                     </p>
                     <p className="font-semibold text-gray-900">📧 support@closetstylist.com</p>
                 </section>
-
-                {/* Privacy Policy Template Link */}
-                <Link href="/privacy" className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-4 rounded-xl font-semibold shadow-lg transition-all mt-8">
-                    إرجاع سياسة الخصوصية
-                </Link>
             </div>
         </div>
     );
