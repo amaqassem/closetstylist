@@ -1,7 +1,3 @@
-'use client';
-
-import { useState } from 'react';
-
 export default function OutfitDetailPage() {
     const [rating, setRating] = useState(0);
     const [feedback, setFeedback] = useState('');
