@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 export default function StyleMePage() {
     const [selectedOccasion, setSelectedOccasion] = useState('Casual');
     const [selectedWeather, setSelectedWeather] = useState('Mild');
