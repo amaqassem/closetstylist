@@ -1,130 +1,147 @@
--- Migration: 001_init
--- Initial schema for ClosetStylist (خزانتي)
+-- 001_init.sql - Database Schema for ClosetStylist
+-- Run this in Supabase SQL Editor
 
-CREATE TABLE IF NOT EXISTS profiles (
-    id UUID PRIMARY KEY REFERENCES auth.users ON DELETE CASCADE,
-    display_name TEXT,
-    locale TEXT DEFAULT 'ar',
+-- Enable UUID extension
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- Users table (extends auth.users)
+CREATE TABLE public.profiles (
+    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    display_name TEXT NOT NULL,
+    bio TEXT,
+    avatar_url TEXT,
+    language_preference TEXT DEFAULT 'ar',
     city TEXT,
-    location_opt_in BOOLEAN DEFAULT FALSE,
-    privacy_default TEXT DEFAULT 'private' CHECK (privacy_default IN ('private', 'public_link')),
-    created_at TIMESTAMPTZ DEFAULT NOW()
+    has_location_access BOOLEAN DEFAULT false,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS items (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES auth.users ON DELETE CASCADE,
-    image_url TEXT NOT NULL,
-    image_original_url TEXT,
-    type TEXT NOT NULL,
-    color TEXT,
-    pattern TEXT,
-    season TEXT[],
-    weather_fit TEXT[],
-    occasion TEXT[],
-    style TEXT,
-    confidence NUMERIC,
-    status TEXT DEFAULT 'confirmed' CHECK (status IN ('pending', 'confirmed')),
-    created_at TIMESTAMPTZ DEFAULT NOW()
+-- Items (clothes) table
+CREATE TABLE public.items (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    type TEXT NOT NULL CHECK (type IN ('top', 'bottom', 'shoes', 'dress', 'accessory')),
+    category TEXT NOT NULL,
+    color TEXT NOT NULL,
+    material TEXT,
+    brand TEXT,
+    style_tags TEXT[],  -- JSON array: ['casual', 'formal', 'sporty', ...]
+    season TEXT,       -- Spring, Summer, Autumn, Winter
+    occasion TEXT,     -- Casual, Formal, Sport, Party
+    outfit_ids TEXT[], -- IDs of outfits containing this item
+    confidence_score DECIMAL(5,2) DEFAULT 95.00,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, type),  -- One top per user, one bottom, etc.
+    CONSTRAINT check_colors CHECK (
+        color IN ('black', 'white', 'gray', 'red', 'blue', 'green', 'yellow', 
+                 'orange', 'purple', 'pink', 'brown', 'beige', 'navy', 'olive', 'maroon')
+    )
 );
 
-CREATE TABLE IF NOT EXISTS outfits (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES auth.users ON DELETE CASCADE,
-    name TEXT,
-    occasion TEXT,
-    weather_snapshot JSONB,
-    reason TEXT,
-    visibility TEXT DEFAULT 'private' CHECK (visibility IN ('private', 'public_link')),
-    created_at TIMESTAMPTZ DEFAULT NOW()
+-- Outfits table
+CREATE TABLE public.outfits (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    description TEXT,
+    top_id UUID REFERENCES items(id),
+    bottom_id UUID REFERENCES items(id),
+    shoes_id UUID REFERENCES items(id),
+    dress_id UUID REFERENCES items(id),
+    accessories TEXT[],   -- JSON array of accessory IDs
+    occasion TEXT NOT NULL,
+    weather_type TEXT NOT NULL,  -- hot, mild, cold
+    style_reason TEXT,
+    generated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    rating DECIMAL(3,2) CHECK (rating BETWEEN 1.00 AND 5.00),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS outfit_items (
-    outfit_id UUID REFERENCES outfits ON DELETE CASCADE,
-    item_id UUID REFERENCES items ON DELETE CASCADE,
-    role TEXT NOT NULL CHECK (role IN ('top', 'bottom', 'shoes', 'outerwear', 'accessory')),
-    PRIMARY KEY (outfit_id, item_id)
+-- OutfitItems (junction table for flexible item assignments)
+CREATE TABLE public.outfit_items (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    outfit_id UUID NOT NULL REFERENCES outfits(id) ON DELETE CASCADE,
+    item_type TEXT NOT NULL CHECK (item_type IN ('top', 'bottom', 'shoes', 'dress')),
+    item_id UUID NOT NULL REFERENCES items(id),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS feedback (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES auth.users ON DELETE CASCADE,
-    outfit_id UUID REFERENCES outfits ON DELETE CASCADE,
-    rating INT CHECK (rating IN (1, -1)),
-    reason TEXT,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS share_links (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    outfit_id UUID REFERENCES outfits ON DELETE CASCADE,
+-- Shares table (public sharing links)
+CREATE TABLE public.shares (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    outfit_id UUID REFERENCES outfits(id),
     token TEXT UNIQUE NOT NULL,
-    revoked_at TIMESTAMPTZ,
-    view_count INT DEFAULT 0,
-    created_at TIMESTAMPTZ DEFAULT NOW()
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS reports (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    reporter_id UUID REFERENCES auth.users ON DELETE SET NULL,
-    target_type TEXT,
-    target_id TEXT,
-    reason TEXT,
-    status TEXT DEFAULT 'open' CHECK (status IN ('open', 'resolved')),
-    created_at TIMESTAMPTZ DEFAULT NOW()
+-- Rate limiting table
+CREATE TABLE public.rate_limits (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+    action TEXT NOT NULL CHECK (action IN ('upload', 'generate', 'report')),
+    count INTEGER DEFAULT 1,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS weather_cache (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    coords_hash TEXT UNIQUE,
-    payload JSONB,
-    fetched_at TIMESTAMPTZ DEFAULT NOW()
+-- Rate limit policy helper function
+CREATE OR REPLACE FUNCTION public.handle_rate_limit(
+    p_user_id UUID,
+    p_action TEXT
+) RETURNS TABLE (allowed BOOLEAN, remaining INTEGER, reset_after INTEGER)
+LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE
+    result RECORD;
+BEGIN
+    INSERT INTO rate_limits (user_id, action, count, expires_at)
+    VALUES (p_user_id, p_action, 1, CURRENT_TIMESTAMP + INTERVAL '30 minutes')
+    ON CONFLICT DO NOTHING;
+    
+    SELECT * FROM (
+        SELECT 
+            CASE 
+                WHEN COUNT(*) >= 60 THEN false
+                ELSE true
+            END as allowed,
+            CASE 
+                WHEN COUNT(*) = 0 THEN 59
+                WHEN COUNT(*) > 0 AND EXISTS(
+                    SELECT 1 FROM rate_limits r2 
+                    WHERE r2.user_id = p_user_id 
+                    AND r2.action = p_action 
+                    AND r2.expires_at > CURRENT_TIMESTAMP
+                )
+            ELSE 0 
+        END as remaining,
+        CASE 
+            WHEN COUNT(*) = 0 THEN 30 
+            WHEN EXISTS(
+                SELECT 1 FROM rate_limits r2 
+                WHERE r2.user_id = p_user_id 
+                AND r2.action = p_action 
+                AND r2.expires_at > CURRENT_TIMESTAMP
+            ) THEN 30 
+        END as reset_after
+    FROM public.rate_limits
+    WHERE user_id = p_user_id 
+      AND action = p_action 
+      AND expires_at > CURRENT_TIMESTAMP;
+END;
+$$;
+
+-- Insert initial seed data for demonstration
+INSERT INTO profiles (display_name, language_preference) VALUES (
+    'Test User',
+    'ar'
 );
 
-CREATE INDEX IF NOT EXISTS idx_items_user_id ON items(user_id);
-CREATE INDEX IF NOT EXISTS idx_outfits_user_id ON outfits(user_id);
-CREATE INDEX IF NOT EXISTS idx_share_links_token ON share_links(token);
-
-ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE items ENABLE ROW LEVEL SECURITY;
-ALTER TABLE outfits ENABLE ROW LEVEL SECURITY;
-ALTER TABLE outfit_items ENABLE ROW LEVEL SECURITY;
-ALTER TABLE feedback ENABLE ROW LEVEL SECURITY;
-ALTER TABLE share_links ENABLE ROW LEVEL SECURITY;
-ALTER TABLE reports ENABLE ROW LEVEL SECURITY;
-ALTER TABLE weather_cache ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Users can view their own profile" ON profiles FOR SELECT USING (auth.uid() = id);
-CREATE POLICY "Users can insert own profile" ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
-
-CREATE POLICY "Users can view their own items" ON items FOR SELECT USING (auth.uid() = user_id);
-CREATE POLICY "Users can insert own items" ON items FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can update own items" ON items FOR UPDATE USING (auth.uid() = user_id);
-CREATE POLICY "Users can delete their own items" ON items FOR DELETE USING (auth.uid() = user_id);
-
-CREATE POLICY "Users can view their own outfits" ON outfits FOR SELECT USING (auth.uid() = user_id);
-CREATE POLICY "Users can insert own outfits" ON outfits FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can update own outfits" ON outfits FOR UPDATE USING (auth.uid() = user_id);
-CREATE POLICY "Users can delete their own outfits" ON outfits FOR DELETE USING (auth.uid() = user_id);
-
-CREATE POLICY "Enable read access for outfit items" ON outfit_items FOR SELECT 
-    USING (
-        auth.uid() = outfit_id OR 
-        auth.uid() = item_id OR 
-        EXISTS (SELECT 1 FROM outfits o WHERE o.id = outfit_id AND o.user_id = auth.uid())
-    );
-
-CREATE POLICY "Enable insert for own items" ON outfit_items FOR INSERT WITH CHECK (auth.uid() = item_id);
-
-CREATE POLICY "Users can view their own feedback" ON feedback FOR SELECT USING (auth.uid() = user_id);
-CREATE POLICY "Users can insert own feedback" ON feedback FOR INSERT WITH CHECK (auth.uid() = user_id);
-
-CREATE POLICY "Enable read access for share links with valid token" ON share_links FOR SELECT 
-    USING (revoked_at IS NULL AND EXISTS (SELECT 1 FROM auth.sessions s WHERE s.id = (auth.jwt() ->> 'session_id')::uuid));
-
-CREATE POLICY "Allow insert with unique token" ON share_links FOR INSERT WITH CHECK (length(token) >= 8);
-
-CREATE POLICY "Enable report creation by reporter" ON reports FOR INSERT WITH CHECK (auth.uid() IS NOT NULL);
-CREATE POLICY "Users can view own reports" ON reports FOR SELECT USING (reporter_id = auth.uid());
-
-
+COMMENT ON TABLE public.profiles IS 'User profile extending auth.users';
+COMMENT ON TABLE public.items IS 'Individual clothing items in user wardrobe';
+COMMENT ON TABLE public.outfits IS 'Generated or saved outfits';
+COMMENT ON TABLE public.shares IS 'Public sharing links for outfits';
