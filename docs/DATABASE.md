@@ -1,30 +1,63 @@
-# قاعدة البيانات والأمان
+# Database Migration Instructions
 
-## الجداول الأساسية
-- profiles: مرتبط بـ auth.users (cascade delete)
-- items: قطع الملابس (type, color, pattern, season[], weather_fit[], occasion[], style, confidence, status)
-- outfits: التنسيقات المحفوظة (occasion, weather_snapshot, reason, visibility)
-- outfit_items: ربط التنسيق بالقطع مع role
-- feedback: تقييمات المستخدم (rating ±1 + reason)
-- share_links: رموز المشاركة العامة (token, revoked_at, view_count)
-- reports: بلاغات المحتوى
-- weather_cache: كاش الطقس
+## 1. Run the SQL Script
+Open Supabase SQL Editor and run `supabase/migrations/001_init.sql`
 
-## Row Level Security (RLS)
-- مفعّل على كل الجداول.
-- المستخدم يرى/يعدّل صفوفه فقط (auth.uid() = user_id).
-- outfit_items يُحمى عبر ملكية جدول outfits.
-- القراءة العامة للتنسيقات المشتركة تتم فقط عبر دالة security definer: get_public_outfit(p_token).
+## 2. Create RLS Policies
 
-## التخزين (Storage)
-- Bucket: item-images (private / عام للقراءة حسب الإعداد)
-- سياسات: المستخدم المصادق يرفع/يقرأ/يحذف داخل مجلده auth.uid()/... فقط.
+### Profiles Table:
+```sql
+CREATE POLICY "Enable auth.users"
+ON profiles FOR ALL TO auth.users
+USING (
+    auth.jwt() @> '{scope: ["profile"]}'
+);
 
-## الصلاحيات (Grants)
-إذا ظهر permission denied:
+CREATE POLICY "Users can update own profile"
+ON profiles FOR UPDATE ON auth.users AS SELECT
+TO authenticated USING (
+    auth.uid() = id
+);
+```
 
-    grant usage on schema public to anon, authenticated, service_role;
-    grant select, insert, update, delete on all tables in schema public to authenticated;
-    grant select on all tables in schema public to anon;
-    grant all on all tables in schema public to service_role;
-    grant usage, select on all sequences in schema public to authenticated, service_role;
+### Items Table:
+```sql
+CREATE POLICY "Enable read access for public"
+ON items FOR SELECT
+TO public USING (is_public);
+
+CREATE POLICY "Users can manage own items"
+ON items FOR ALL TO authenticated USING (
+    uid = user_id
+);
+```
+
+### Outfits Table:
+```sql
+CREATE POLICY "Enable read access for public"
+ON outfits FOR SELECT
+TO public;
+
+CREATE POLICY "Users can manage own outfits"
+ON outfits FOR ALL TO authenticated USING (
+    uid = user_id
+);
+```
+
+### Shares Table:
+```sql
+CREATE POLICY "Enable public share access"
+ON shares FOR SELECT
+TO authenticated USING (is_active);
+
+CREATE POLICY "Users can manage own shares"
+ON shares FOR ALL TO authenticated USING (
+    uid = user_id
+);
+```
+
+## 3. Storage Policies
+
+Create a bucket in Supabase Storage named `closetstylist-items` with:
+- Public access enabled
+- Policy: Users with same storage key can write, delete, and update their own files.
