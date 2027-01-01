@@ -1,14 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-
 export default function StyleMePage() {
     const [selectedOccasion, setSelectedOccasion] = useState('Casual');
     const [selectedWeather, setSelectedWeather] = useState('Mild');
     const [isGenerating, setIsGenerating] = useState(false);
     const [generatedOutfit, setGeneratedOutfit] = useState<any>(null);
 
-    // Generate outfit on mount
     useEffect(() => {
         generateOutfit();
     }, []);
