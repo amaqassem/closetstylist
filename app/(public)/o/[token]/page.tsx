@@ -1,14 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 
 export default function PublicOutfitPage({ params }: { params: Promise<{ token: string }> }) {
     const { token } = await params();
     const [isRevoked, setIsRevoked] = useState(false);
-    const [downloadedImage, setDownloadedImage] = useState(null);
+    const [downloaded, setDownloaded] = useState(false);
 
-    // Mock data for public outfit sharing
     return (
         <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-cyan-50">
             <Navbar />
@@ -36,10 +34,14 @@ export default function PublicOutfitPage({ params }: { params: Promise<{ token: 
                     
                     {/* Items */}
                     <div className="grid md:grid-cols-3 gap-4">
-                        {['👔', '👖', '👞'].map((icon, i) => (
+                        {[
+                            { icon: '👔', name: 'قميص' },
+                            { icon: '👖', name: 'بنطال' },
+                            { icon: '👞', name: 'حذاء' }
+                        ].map((item, i) => (
                             <div key={i} className="flex flex-col items-center gap-2">
-                                <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center text-3xl">{icon}</div>
-                                <p className="text-sm font-medium text-gray-900">{['قميص', 'بنطال', 'حذاء'][i]}</p>
+                                <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center text-3xl">{item.icon}</div>
+                                <p className="text-sm font-medium text-gray-900">{item.name}</p>
                             </div>
                         ))}
                     </div>
