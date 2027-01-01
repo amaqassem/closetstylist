@@ -1,57 +1,58 @@
-import { Suspense } from "react";
-import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
-import { WardrobeClient } from "@/components/wardrobe-client";
-import { WardrobeItem } from "@/lib/wardrobe-filters";
-import { getServerT } from "@/lib/i18n-server";
+'use client';
 
-export default async function WardrobePage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+import { createBrowserClient } from '@/lib/supabase/browser';
+import { redirect } from 'next/navigation';
+import { useEffect } from 'react';
 
-  const { data: items } = await supabase
-    .from("items")
-    .select("*")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false });
+export default function WardrobePage() {
+    const supabase = useSession();
 
-  const list = (items ?? []) as WardrobeItem[];
-  const { locale, t } = await getServerT();
+    // Load items
+    useEffect(() => {
+        fetchWardrobeData();
+    }, []);
 
-  if (list.length === 0) {
+    // Mock data (in production, fetch from Supabase)
+    const [items, setItems] = React.useState<{
+        id: string;
+        type: 'top' | 'bottom' | 'shoes';
+        name: string;
+        color: string;
+        image?: string;
+    }[]>([]);
+
+    // Filter state
+    const [filters, setFilters] = React.useState<{
+        type: string;
+        colors: string;
+    }>({});
+
+    function fetchWardrobeData() {
+        // TODO: Fetch actual items from Supabase
+        const mockItems = [
+            { id: '1', type: 'top', name: 'قميص أزرق', color: 'blue', image: 'https://example.com/image.jpg' },
+            { id: '2', type: 'bottom', name: 'بنطال أسود', color: 'black', image: 'https://example.com/image.jpg' },
+            { id: '3', type: 'shoes', name: 'حذاء بيج', color: 'beige', image: 'https://example.com/image.jpg' },
+        ];
+        setItems(mockItems);
+    }
+
     return (
-      <div dir={locale === "ar" ? "rtl" : "ltr"}>
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-stone-900">{t("wardrobe.title")}</h1>
-            <p className="text-sm text-stone-500 mt-1">{t("wardrobe.count", { count: 0 })}</p>
-          </div>
-          <Link
-            href="/upload"
-            className="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-lg text-sm font-medium"
-          >
-            {t("wardrobe.uploadBtn")}
-          </Link>
+        <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-cyan-50">
+            <Navbar />
+            
+            {/* Filter Bar */}
+            <FilterBar filters={filters} setFilters={setFilters} />
+            
+            {/* Items Grid */}
+            <div className="container mx-auto px-4 py-8">
+                <h2 className="text-3xl font-bold text-gray-900 mb-8">{"خزانتي"></h2>
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {items.map(item => (
+                        <ItemCard key={item.id} item={item} />
+                    ))}
+                </div>
+            </div>
         </div>
-        <div className="bg-white border border-stone-200 rounded-2xl p-12 text-center">
-          <div className="text-5xl mb-4">👕</div>
-          <h2 className="text-xl font-semibold text-stone-900">{t("wardrobe.emptyTitle")}</h2>
-          <p className="text-stone-500 mt-2 mb-6">{t("wardrobe.emptyDesc")}</p>
-          <Link
-            href="/upload"
-            className="inline-block bg-teal-700 hover:bg-teal-800 text-white px-6 py-3 rounded-lg font-medium"
-          >
-            {t("wardrobe.emptyCta")}
-          </Link>
-        </div>
-      </div>
     );
-  }
-
-  return (
-    <Suspense fallback={<div className="text-stone-500 text-sm">…</div>}>
-      <WardrobeClient initialItems={list} />
-    </Suspense>
-  );
 }
