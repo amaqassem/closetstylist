@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 export default function PublicOutfitPage({ params }: { params: Promise<{ token: string }> }) {
     const { token } = await params();
     const [isRevoked, setIsRevoked] = useState(false);
