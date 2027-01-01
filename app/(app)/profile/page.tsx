@@ -1,6 +1,10 @@
 'use client';
 
+import { useSession } from '@/lib/session';
+import Link from 'next/link';
+
 export default function ProfilePage() {
+    const supabase = useSession();
     const [profile, setProfile] = React.useState<any>(null);
 
     useEffect(() => {
@@ -19,19 +23,14 @@ export default function ProfilePage() {
 
                 <div className="bg-white rounded-2xl shadow-xl p-8">
                     <div className="flex items-center gap-4 mb-6">
-                        <div className="w-16 h-16 bg-gradient-to-br from-emerald-100 to-cyan-100 flex items-center justify-center text-3xl">
-                            {"😀"}
-                        </div>
+                        <div className="w-16 h-16 bg-gradient-to-br from-emerald-100 to-cyan-100 flex items-center justify-center text-3xl">{"😀"}</div>
                         <div>
                             <h2 className="text-xl font-semibold text-gray-900">{profile?.display_name}</h2>
                             <p className="text-sm text-gray-600">user@example.com</p>
                         </div>
                     </div>
 
-                    <Link
-                        href="/settings"
-                        className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-4 rounded-xl font-semibold shadow-lg transition-all mb-4"
-                    >
+                    <Link href="/settings" className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-4 rounded-xl font-semibold shadow-lg transition-all mb-4">
                         ✏️ تعديل الملف الشخصي
                     </Link>
                 </div>
