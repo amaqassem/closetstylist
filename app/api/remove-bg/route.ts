@@ -24,6 +24,7 @@ export async function POST(request: Request) {
     const { imageData, modelUrl } = await request.json();
 
     try {
+        // Simulate AI classification
         const result = {
             type: 'top',
             category: 'shirt',
@@ -68,7 +69,9 @@ export async function GET(request: Request) {
 // app/api/generate-outfit/route.ts
 export async function POST(request: Request) {
     const { items } = await request.json();
-    const outfit = {
+
+    // Simulate outfit generation
+    return new Response(JSON.stringify({
         title: "تنسيق عشوائي",
         description: "تم توليد هذا التنسيق تلقائيًا",
         topId: 'top-1',
@@ -77,32 +80,19 @@ export async function POST(request: Request) {
         occasion: 'Casual',
         weatherType: 'Mild',
         styleReason: "الألوان المتناسقة مع الملابس اليومية"
-    };
-
-    return new Response(JSON.stringify(outfit), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-    });
-}
-
-// app/api/share/create/route.ts
-export async function POST(request: Request) {
-    const { outfitId } = await request.json();
-
-    return new Response(JSON.stringify({
-        message: 'Share created successfully',
-        token: 'random-token-12345'
     }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
     });
 }
 
-// app/api/share/revoke/route.ts
+// app/api/share/route.ts
 export async function POST(request: Request) {
-    const { token } = await request.json();
+    const { action, token } = await request.json();
 
-    return new Response(JSON.stringify({ message: 'Share revoked' }), {
+    return new Response(JSON.stringify({ 
+        message: `${action} successful` 
+    }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
     });
@@ -110,7 +100,7 @@ export async function POST(request: Request) {
 
 // app/api/report/route.ts
 export async function POST(request: Request) {
-    const { action } = await request.json();
+    const body = await request.json();
 
     return new Response(JSON.stringify({ message: 'Report processed' }), {
         status: 200,
@@ -118,19 +108,11 @@ export async function POST(request: Request) {
     });
 }
 
-// app/api/profile/route.ts
-export async function GET(request: Request) {
-    return new Response(JSON.stringify({}), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-    });
-}
-
-// app/api/account/delete/route.ts
+// app/api/account/route.ts
 export async function POST(request: Request) {
     const body = await request.json();
 
-    return new Response(JSON.stringify({ message: 'Account deleted successfully' }), {
+    return new Response(JSON.stringify({ message: 'Account processed' }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
     });
