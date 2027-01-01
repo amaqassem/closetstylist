@@ -3,9 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { useLocale } from "@/components/locale-provider";
+import { LanguageToggle } from "@/components/language-toggle";
 
 export default function ForgotPasswordPage() {
   const supabase = createClient();
+  const { t, locale } = useLocale();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -22,41 +25,34 @@ export default function ForgotPasswordPage() {
       if (error) throw error;
       setSent(true);
     } catch (e: any) {
-      setErr(e?.message || "تعذّر إرسال الرابط");
+      setErr(e?.message || t("forgot.error"));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main dir="rtl" className="min-h-screen flex items-center justify-center p-4 bg-stone-50">
+    <main dir={locale === "ar" ? "rtl" : "ltr"} className="relative min-h-screen flex items-center justify-center p-4 bg-stone-50">
+      <div className="absolute top-4 end-4"><LanguageToggle /></div>
       <div className="w-full max-w-sm bg-white p-6 rounded-2xl border border-stone-200 shadow-sm">
-        <h1 className="text-2xl font-bold text-center mb-2 text-stone-900">استعادة كلمة المرور</h1>
-        <p className="text-xs text-stone-500 text-center mb-5">
-          أدخل بريدك وسنرسل لك رابطًا لإعادة تعيين كلمة المرور.
-        </p>
+        <h1 className="text-2xl font-bold text-center mb-2 text-stone-900">{t("forgot.title")}</h1>
+        <p className="text-xs text-stone-500 text-center mb-5">{t("forgot.subtitle")}</p>
 
         {sent ? (
           <div className="text-center space-y-3">
-            <div className="p-3 rounded-lg bg-emerald-50 text-emerald-700 text-sm">
-              ✓ إذا كان البريد مسجلًا، ستصلك رسالة فيها رابط إعادة التعيين.
-            </div>
-            <p className="text-xs text-stone-500">
-              تحقق من صندوق الوارد (أو الـ Spam). الرابط صالح لفترة محدودة.
-            </p>
+            <div className="p-3 rounded-lg bg-emerald-50 text-emerald-700 text-sm">{t("forgot.sent")}</div>
+            <p className="text-xs text-stone-500">{t("forgot.checkSpam")}</p>
             <Link href="/login" className="block text-sm text-teal-700 hover:underline">
-              العودة لتسجيل الدخول
+              {t("forgot.backToLogin")}
             </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3">
             {err && (
-              <div className="p-2.5 rounded-lg bg-red-50 text-red-700 text-xs text-center">
-                {err}
-              </div>
+              <div className="p-2.5 rounded-lg bg-red-50 text-red-700 text-xs text-center">{err}</div>
             )}
             <label className="block text-xs text-stone-600">
-              البريد الإلكتروني
+              {t("login.email")}
               <input
                 type="email"
                 required
@@ -71,11 +67,11 @@ export default function ForgotPasswordPage() {
               disabled={loading}
               className="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-medium rounded-lg text-sm disabled:opacity-50"
             >
-              {loading ? "جارٍ الإرسال..." : "إرسال رابط الاستعادة"}
+              {loading ? t("forgot.sending") : t("forgot.sendBtn")}
             </button>
             <div className="text-center">
               <Link href="/login" className="text-xs text-stone-500 hover:underline">
-                العودة لتسجيل الدخول
+                {t("forgot.backToLogin")}
               </Link>
             </div>
           </form>

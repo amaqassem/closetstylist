@@ -1,51 +1,30 @@
-// app/page.tsx
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getServerT } from "@/lib/i18n-server";
+import { LanguageToggle } from "@/components/language-toggle";
 
-export default function Home() {
+export default async function LandingPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) redirect("/wardrobe");
+
+  const { locale, t } = await getServerT();
+
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-amber-50 to-orange-50">
-      <div className="text-center px-4 max-w-md mx-auto space-y-8">
-        {/* Logo */}
-        <div className="flex justify-center mb-6">
-          <div className="w-12 h-12 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center">
-            <span className="text-white text-xl font-bold">خ</span>
-          </div>
-        </div>
-
-        {/* Hero */}
-        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 leading-tight">
-          ارفع ملابسك، والبس صح
-        </h1>
-
-        <p className="text-lg text-gray-600 px-4">
-          خزانتي تساعدك في تنسيق وتنظيم خزانتك لتظهر دائمًا بأفضل شكل
-        </p>
-
-        {/* CTA */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-          <Link 
-            href="/login" 
-            className="inline-flex items-center justify-center px-6 py-3 text-base font-medium rounded-full text-white bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 transition-colors shadow-lg"
-          >
-            ابدأ الآن
-          </Link>
-        </div>
-
-        {/* Features */}
-        <div className="flex justify-center gap-6 text-sm text-gray-500 pt-4">
-          <div className="flex items-center gap-1">
-            <span className="text-lg">✨</span>
-            <span>حافظ على خزانتك مرتبة</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="text-lg">💡</span>
-            <span>تسويق إلكتروني ذكي</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="text-lg">👗</span>
-            <span>أفضل ملابسك بأفضل حال</span>
-          </div>
-        </div>
+    <main dir={locale === "ar" ? "rtl" : "ltr"} className="relative min-h-screen flex items-center justify-center p-6 bg-stone-50">
+      <div className="absolute top-4 end-4">
+        <LanguageToggle />
+      </div>
+      <div className="max-w-md text-center">
+        <h1 className="text-4xl font-bold text-stone-900 mb-4">{t("landing.title")}</h1>
+        <p className="text-stone-600 mb-8">{t("landing.subtitle")}</p>
+        <Link
+          href="/login"
+          className="inline-block bg-teal-700 hover:bg-teal-800 text-white px-8 py-3 rounded-lg font-medium"
+        >
+          {t("landing.cta")}
+        </Link>
       </div>
     </main>
   );

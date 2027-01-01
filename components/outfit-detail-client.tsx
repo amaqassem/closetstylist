@@ -3,20 +3,40 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useLocale } from "@/components/locale-provider";
 import { ShareSheet } from "@/components/share-sheet";
 import { DownloadOutfitButton } from "@/components/download-outfit-button";
 import type { WardrobeItem } from "@/lib/wardrobe-filters";
 import type { Weather } from "@/lib/weather";
+import type { DictKey } from "@/lib/i18n";
 
-const SLOT_AR: Record<string, string> = {
-  top: "علوية",
-  bottom: "سفلية",
-  shoes: "حذاء",
-  outerwear: "طبقة خارجية",
-  accessory: "إكسسوار",
+const SLOT_KEYS: Record<string, DictKey> = {
+  top: "outfit.top",
+  bottom: "outfit.bottom",
+  shoes: "outfit.shoes",
+  outerwear: "outfit.outerwear",
+  accessory: "outfit.accessory",
 };
 
-const RATING_REASONS = ["ألوان", "مناسبة", "طقس", "ستايل"];
+const RATING_REASONS: { key: string; labelKey: DictKey }[] = [
+  { key: "colors", labelKey: "detail.ratingColors" },
+  { key: "occasion", labelKey: "detail.ratingOccasion" },
+  { key: "weather", labelKey: "detail.ratingWeather" },
+  { key: "style", labelKey: "detail.ratingStyle" },
+];
+
+function occasionKey(v: string): DictKey {
+  if (v === "work") return "occ.work";
+  if (v === "casual") return "occ.casual";
+  if (v === "formal") return "occ.formal";
+  if (v === "sport") return "occ.sport";
+  return "occ.work";
+}
+
+function ratingReasonLabel(key: string, t: (k: DictKey) => string): string {
+  const found = RATING_REASONS.find((r) => r.key === key);
+  return found ? t(found.labelKey) : key;
+}
 
 export function OutfitDetailClient({
   outfit,
@@ -39,6 +59,7 @@ export function OutfitDetailClient({
 }) {
   const router = useRouter();
   const supabase = createClient();
+  const { t, locale } = useLocale();
 
   const [editSlot, setEditSlot] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
@@ -69,18 +90,18 @@ export function OutfitDetailClient({
       setEditSlot(null);
       router.refresh();
     } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : "فشل التعديل");
+      alert(e instanceof Error ? e.message : t("detail.editFailed"));
     } finally {
       setSavingEdit(false);
     }
   }
 
   async function deleteOutfit() {
-    if (!confirm("حذف هذا التنسيق نهائيًا؟")) return;
+    if (!confirm(t("detail.confirmDelete"))) return;
     setDeleting(true);
     const { error } = await supabase.from("outfits").delete().eq("id", outfit.id);
     if (error) {
-      alert("فشل الحذف");
+      alert(t("wardrobe.deleteFailed"));
       setDeleting(false);
       return;
     }
@@ -117,19 +138,19 @@ export function OutfitDetailClient({
     );
   }
 
-  const pickerItems = editSlot
-    ? allItems.filter((i) => i.type === editSlot)
-    : [];
+  const pickerItems = editSlot ? allItems.filter((i) => i.type === editSlot) : [];
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-2xl mx-auto" dir={locale === "ar" ? "rtl" : "ltr"}>
       <div className="flex items-center justify-between mb-4">
         <div>
           <h1 className="text-2xl font-bold text-stone-900">
-            تنسيق {outfit.occasion}
+            {t("detail.titlePrefix", { occasion: t(occasionKey(outfit.occasion)) })}
           </h1>
           <p className="text-xs text-stone-500 mt-1">
-            {new Date(outfit.created_at).toLocaleDateString("ar-EG")}
+            {new Date(outfit.created_at).toLocaleDateString(
+              locale === "ar" ? "ar-EG" : "en-US"
+            )}
           </p>
         </div>
       </div>
@@ -146,13 +167,13 @@ export function OutfitDetailClient({
                     <img src={item.image_url} alt={role} className="w-full h-full object-cover" />
                   )}
                 </div>
-                <p className="text-xs text-stone-500 text-center mb-1">{SLOT_AR[role]}</p>
+                <p className="text-xs text-stone-500 text-center mb-1">{t(SLOT_KEYS[role])}</p>
                 <button
                   type="button"
                   onClick={() => setEditSlot(role)}
                   className="w-full text-xs text-teal-700 hover:underline"
                 >
-                  تبديل
+                  {t("detail.swap")}
                 </button>
               </div>
             );
@@ -170,13 +191,13 @@ export function OutfitDetailClient({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={item.image_url} alt={role} className="w-full h-full object-cover" />
                   </div>
-                  <p className="text-[10px] text-stone-500 text-center mb-1">{SLOT_AR[role]}</p>
+                  <p className="text-[10px] text-stone-500 text-center mb-1">{t(SLOT_KEYS[role])}</p>
                   <button
                     type="button"
                     onClick={() => setEditSlot(role)}
                     className="w-full text-[10px] text-teal-700 hover:underline"
                   >
-                    تبديل
+                    {t("detail.swap")}
                   </button>
                 </div>
               );
@@ -186,14 +207,14 @@ export function OutfitDetailClient({
 
         <div className="bg-stone-50 border border-stone-200 rounded-xl p-3 mb-3">
           <p className="text-sm text-stone-700">
-            <span className="text-stone-500">السبب: </span>
+            <span className="text-stone-500">{t("outfit.reasonLabel")} </span>
             {outfit.reason}
           </p>
           {outfit.weather_snapshot && (
             <p className="text-xs text-stone-500 mt-1">
               {Math.round(outfit.weather_snapshot.temp)}°
               {outfit.weather_snapshot.city ? ` · ${outfit.weather_snapshot.city}` : ""}
-              {outfit.weather_snapshot.isRainy ? " · ممطر" : ""}
+              {outfit.weather_snapshot.isRainy ? ` · ${t("weather.rainy")}` : ""}
             </p>
           )}
         </div>
@@ -213,9 +234,8 @@ export function OutfitDetailClient({
         </div>
       </div>
 
-      {/* Rating */}
       <div className="bg-white border border-stone-200 rounded-2xl p-4 mb-4">
-        <p className="text-sm font-medium text-stone-700 mb-2">تقييم التنسيق</p>
+        <p className="text-sm font-medium text-stone-700 mb-2">{t("detail.rating")}</p>
         <div className="flex gap-2 mb-3">
           <button
             type="button"
@@ -226,7 +246,7 @@ export function OutfitDetailClient({
                 : "bg-white text-stone-600 border-stone-300"
             }`}
           >
-            👍 أعجبني
+            {t("detail.like")}
           </button>
           <button
             type="button"
@@ -237,7 +257,7 @@ export function OutfitDetailClient({
                 : "bg-white text-stone-600 border-stone-300"
             }`}
           >
-            👎 لم يعجبني
+            {t("detail.dislike")}
           </button>
         </div>
         {rating !== 0 && (
@@ -245,25 +265,30 @@ export function OutfitDetailClient({
             <div className="flex gap-2 flex-wrap mb-2">
               {RATING_REASONS.map((r) => (
                 <button
-                  key={r}
+                  key={r.key}
                   type="button"
-                  onClick={() => setRatingReason(ratingReason === r ? "" : r)}
+                  onClick={() => setRatingReason(ratingReason === r.key ? "" : r.key)}
                   className={`px-3 py-1 rounded-full text-xs border ${
-                    ratingReason === r
+                    ratingReason === r.key
                       ? "bg-teal-700 text-white border-teal-700"
                       : "bg-white text-stone-600 border-stone-300"
                   }`}
                 >
-                  {r}
+                  {t(r.labelKey)}
                 </button>
               ))}
             </div>
+            {ratingReason && (
+              <p className="text-xs text-stone-500 mb-2">
+                {ratingReasonLabel(ratingReason, t)}
+              </p>
+            )}
             <button
               type="button"
               onClick={saveRatingReason}
               className="text-xs text-teal-700 hover:underline"
             >
-              حفظ السبب
+              {t("detail.saveReason")}
             </button>
           </>
         )}
@@ -276,20 +301,21 @@ export function OutfitDetailClient({
           onClick={deleteOutfit}
           className="text-red-600 hover:bg-red-50 px-4 py-2 rounded-lg text-sm font-medium border border-red-200"
         >
-          {deleting ? "جارٍ الحذف..." : "حذف التنسيق"}
+          {deleting ? t("detail.deleting") : t("detail.deleteOutfit")}
         </button>
       </div>
 
-      {/* Slot picker modal */}
       {editSlot && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl max-w-lg w-full max-h-[80vh] overflow-auto p-5">
             <div className="flex justify-between items-center mb-3">
-              <h3 className="font-bold">اختر بديلًا ({SLOT_AR[editSlot]})</h3>
+              <h3 className="font-bold">
+                {t("detail.pickAlt", { role: t(SLOT_KEYS[editSlot] || "outfit.top") })}
+              </h3>
               <button onClick={() => setEditSlot(null)} className="text-stone-400">✕</button>
             </div>
             {pickerItems.length === 0 ? (
-              <p className="text-sm text-stone-500">لا توجد قطع من نفس النوع في خزانتك.</p>
+              <p className="text-sm text-stone-500">{t("detail.noAlt")}</p>
             ) : (
               <div className="grid grid-cols-3 gap-3">
                 {pickerItems.map((item) => (

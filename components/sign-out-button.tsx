@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useLocale } from "@/components/locale-provider";
 
 export function SignOutButton() {
   const router = useRouter();
   const supabase = createClient();
+  const { t } = useLocale();
 
   async function handleSignOut() {
     await supabase.auth.signOut();
@@ -14,11 +16,8 @@ export function SignOutButton() {
   }
 
   return (
-    <button
-      onClick={handleSignOut}
-      className="text-red-600 hover:underline"
-    >
-      تسجيل الخروج
+    <button onClick={handleSignOut} className="text-red-600 hover:underline">
+      {t("nav.signOut")}
     </button>
   );
 }

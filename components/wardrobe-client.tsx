@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useLocale } from "@/components/locale-provider";
+import type { DictKey } from "@/lib/i18n";
 import {
   WardrobeItem,
   FilterState,
@@ -14,37 +16,75 @@ import {
   isFilterActive,
 } from "@/lib/wardrobe-filters";
 
-const TYPES = [
-  { v: "top", l: "علوية" },
-  { v: "bottom", l: "سفلية" },
-  { v: "shoes", l: "حذاء" },
-  { v: "outerwear", l: "طبقة خارجية" },
-  { v: "accessory", l: "إكسسوار" },
+const TYPES: { v: string; k: DictKey }[] = [
+  { v: "top", k: "type.top" },
+  { v: "bottom", k: "type.bottom" },
+  { v: "shoes", k: "type.shoes" },
+  { v: "outerwear", k: "type.outerwear" },
+  { v: "accessory", k: "type.accessory" },
 ];
+
 const PATTERNS = ["solid", "striped", "plaid", "floral", "other"];
-const SEASONS = ["summer", "winter", "spring", "fall"];
-const WEATHERS = ["hot", "mild", "cold", "rainy"];
-const OCCASIONS = ["work", "casual", "formal", "sport"];
+
+const SEASONS: { v: string; k: DictKey }[] = [
+  { v: "summer", k: "season.summer" },
+  { v: "winter", k: "season.winter" },
+  { v: "spring", k: "season.spring" },
+  { v: "fall", k: "season.fall" },
+];
+
+const WEATHERS: { v: string; k: DictKey }[] = [
+  { v: "hot", k: "weather.hot" },
+  { v: "mild", k: "weather.mild" },
+  { v: "cold", k: "weather.cold" },
+  { v: "rainy", k: "weather.rainy" },
+];
+
+const OCCASIONS: { v: string; k: DictKey }[] = [
+  { v: "work", k: "occasion.work" },
+  { v: "casual", k: "occasion.casual" },
+  { v: "formal", k: "occasion.formal" },
+  { v: "sport", k: "occasion.sport" },
+];
+
 const STYLES = ["minimal", "classic", "street", "smart", "sporty"];
 
-const SEASON_AR: Record<string, string> = { summer: "صيف", winter: "شتاء", spring: "ربيع", fall: "خريف" };
-const WEATHER_AR: Record<string, string> = { hot: "حار", mild: "معتدل", cold: "بارد", rainy: "ممطر" };
-const OCCASION_AR: Record<string, string> = { work: "عمل", casual: "كاجوال", formal: "رسمي", sport: "رياضة" };
-const TYPE_AR: Record<string, string> = {
-  top: "علوية", bottom: "سفلية", shoes: "حذاء", outerwear: "طبقة خارجية", accessory: "إكسسوار",
-};
+type TFn = (k: DictKey) => string;
+
+function typeLabel(v: string, t: TFn): string {
+  const f = TYPES.find((x) => x.v === v);
+  return f ? t(f.k) : v;
+}
+function seasonLabel(v: string, t: TFn): string {
+  const f = SEASONS.find((x) => x.v === v);
+  return f ? t(f.k) : v;
+}
+function weatherLabel(v: string, t: TFn): string {
+  const f = WEATHERS.find((x) => x.v === v);
+  return f ? t(f.k) : v;
+}
+function occasionLabel(v: string, t: TFn): string {
+  const f = OCCASIONS.find((x) => x.v === v);
+  return f ? t(f.k) : v;
+}
 
 type Chip = { key: string; value?: string; label: string };
 
-function buildChips(f: FilterState): Chip[] {
+function buildChips(f: FilterState, t: TFn): Chip[] {
   const chips: Chip[] = [];
-  if (f.search.trim()) chips.push({ key: "search", label: `بحث: ${f.search.trim()}` });
-  if (f.type) chips.push({ key: "type", label: `النوع: ${TYPE_AR[f.type] || f.type}` });
-  if (f.color) chips.push({ key: "color", label: `اللون: ${f.color}` });
-  if (f.style) chips.push({ key: "style", label: `الستايل: ${f.style}` });
-  f.season.forEach((s) => chips.push({ key: "season", value: s, label: `الموسم: ${SEASON_AR[s] || s}` }));
-  f.weather_fit.forEach((w) => chips.push({ key: "weather_fit", value: w, label: `الطقس: ${WEATHER_AR[w] || w}` }));
-  f.occasion.forEach((o) => chips.push({ key: "occasion", value: o, label: `المناسبة: ${OCCASION_AR[o] || o}` }));
+  if (f.search.trim()) chips.push({ key: "search", label: f.search.trim() });
+  if (f.type) chips.push({ key: "type", label: `${t("wardrobe.type")}: ${typeLabel(f.type, t)}` });
+  if (f.color) chips.push({ key: "color", label: `${t("wardrobe.color")}: ${f.color}` });
+  if (f.style) chips.push({ key: "style", label: `${t("wardrobe.style")}: ${f.style}` });
+  f.season.forEach((s) =>
+    chips.push({ key: "season", value: s, label: `${t("wardrobe.season")}: ${seasonLabel(s, t)}` })
+  );
+  f.weather_fit.forEach((w) =>
+    chips.push({ key: "weather_fit", value: w, label: `${t("wardrobe.weather")}: ${weatherLabel(w, t)}` })
+  );
+  f.occasion.forEach((o) =>
+    chips.push({ key: "occasion", value: o, label: `${t("wardrobe.occasion")}: ${occasionLabel(o, t)}` })
+  );
   return chips;
 }
 
@@ -53,11 +93,11 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const supabase = createClient();
+  const { t, locale } = useLocale();
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   const [items, setItems] = useState<WardrobeItem[]>(initialItems);
 
-  // Initialize filters from URL
   const initial: FilterState = useMemo(() => {
     const sp = new URLSearchParams(searchParams?.toString() || "");
     const split = (v: string | null) => (v ? v.split(",").filter(Boolean) : []);
@@ -80,15 +120,13 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
   const [editing, setEditing] = useState<WardrobeItem | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Debounce search -> filters.search
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       setFilters((prev) => (prev.search === searchInput ? prev : { ...prev, search: searchInput }));
     }, 250);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [searchInput]);
 
-  // Sync filters -> URL
   useEffect(() => {
     const p = new URLSearchParams();
     if (filters.search.trim()) p.set("q", filters.search.trim());
@@ -104,7 +142,6 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters]);
 
-  // "/" focuses search
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const tag = (document.activeElement?.tagName || "").toUpperCase();
@@ -128,7 +165,7 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
   const visible = useMemo(() => applyFilters(items, filters), [items, filters]);
   const activeCount = countActiveFilters(filters);
   const active = isFilterActive(filters);
-  const chips = buildChips(filters);
+  const chips = buildChips(filters, t);
 
   function setSingle<K extends keyof FilterState>(key: K, value: FilterState[K]) {
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -176,7 +213,7 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
       setItems((prev) => prev.map((it) => (it.id === editing.id ? editing : it)));
       setEditing(null);
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "فشل الحفظ";
+      const msg = e instanceof Error ? e.message : t("wardrobe.saveFailed");
       alert(msg);
     } finally {
       setSaving(false);
@@ -184,10 +221,10 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
   }
 
   async function deleteItem(id: string) {
-    if (!confirm("هل تريد حذف هذه القطعة؟")) return;
+    if (!confirm(t("wardrobe.confirmDelete"))) return;
     const { error } = await supabase.from("items").delete().eq("id", id);
     if (error) {
-      alert("فشل الحذف");
+      alert(t("wardrobe.deleteFailed"));
       return;
     }
     setItems((prev) => prev.filter((it) => it.id !== id));
@@ -202,31 +239,32 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
   }
 
   return (
-    <div>
+    <div dir={locale === "ar" ? "rtl" : "ltr"}>
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h1 className="text-2xl font-bold text-stone-900">خزانتي</h1>
+          <h1 className="text-2xl font-bold text-stone-900">{t("wardrobe.title")}</h1>
           <p className="text-sm text-stone-500 mt-1">
-            {active ? `${visible.length} من ${items.length} قطعة` : `${items.length} قطعة`}
+            {active
+              ? t("wardrobe.countFiltered", { visible: visible.length, total: items.length })
+              : t("wardrobe.count", { count: items.length })}
           </p>
         </div>
         <Link
           href="/upload"
           className="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-lg text-sm font-medium"
         >
-          + رفع قطعة
+          {t("wardrobe.uploadBtn")}
         </Link>
       </div>
 
-      {/* Search + Sort */}
       <div className="flex flex-col sm:flex-row gap-3 mb-3">
         <div className="relative flex-1">
           <input
             ref={searchRef}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="ابحث باللون أو النوع أو الستايل... (اضغط / للتركيز)"
-            className="w-full border border-stone-300 rounded-lg px-3 py-2 pr-9 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+            placeholder={t("wardrobe.searchPlaceholder")}
+            className="w-full border border-stone-300 rounded-lg px-3 py-2 pe-9 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
           />
           {searchInput && (
             <button
@@ -235,8 +273,8 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
                 setSearchInput("");
                 setFilters((prev) => ({ ...prev, search: "" }));
               }}
-              className="absolute left-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
-              aria-label="مسح البحث"
+              className="absolute end-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
+              aria-label={t("wardrobe.clearSearch")}
             >
               ✕
             </button>
@@ -247,22 +285,21 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
           onChange={(e) => setSingle("sort", e.target.value as SortKey)}
           className="border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white"
         >
-          <option value="newest">الأحدث</option>
-          <option value="oldest">الأقدم</option>
-          <option value="alpha">أبجديًا</option>
+          <option value="newest">{t("wardrobe.sortNewest")}</option>
+          <option value="oldest">{t("wardrobe.sortOldest")}</option>
+          <option value="alpha">{t("wardrobe.sortAlpha")}</option>
         </select>
       </div>
 
-      {/* Filter bar */}
       <div className="flex flex-wrap gap-2 mb-3 items-center">
         <select
           value={filters.type}
           onChange={(e) => setSingle("type", e.target.value)}
           className="border border-stone-300 rounded-lg px-2 py-1.5 text-sm bg-white"
         >
-          <option value="">كل الأنواع</option>
-          {TYPES.map((t) => (
-            <option key={t.v} value={t.v}>{t.l}</option>
+          <option value="">{t("wardrobe.allTypes")}</option>
+          {TYPES.map((tp) => (
+            <option key={tp.v} value={tp.v}>{t(tp.k)}</option>
           ))}
         </select>
 
@@ -271,7 +308,7 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
           onChange={(e) => setSingle("color", e.target.value)}
           className="border border-stone-300 rounded-lg px-2 py-1.5 text-sm bg-white"
         >
-          <option value="">كل الألوان</option>
+          <option value="">{t("wardrobe.allColors")}</option>
           {colors.map((c) => (
             <option key={c} value={c}>{c}</option>
           ))}
@@ -282,7 +319,7 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
           onChange={(e) => setSingle("style", e.target.value)}
           className="border border-stone-300 rounded-lg px-2 py-1.5 text-sm bg-white"
         >
-          <option value="">كل الستايلات</option>
+          <option value="">{t("wardrobe.allStyles")}</option>
           {STYLES.map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
@@ -294,69 +331,68 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
           disabled={!active}
           className="text-sm px-3 py-1.5 rounded-lg border border-stone-300 text-stone-600 disabled:opacity-40 hover:bg-stone-50"
         >
-          مسح الكل {activeCount > 0 ? `(${activeCount})` : ""}
+          {t("wardrobe.clearAll")} {activeCount > 0 ? `(${activeCount})` : ""}
         </button>
       </div>
 
-      {/* Multi-select chips rows */}
       <details className="mb-4">
         <summary className="cursor-pointer text-sm text-teal-700 font-medium">
-          فلاتر إضافية (الموسم / الطقس / المناسبة)
+          {t("wardrobe.moreFilters")}
         </summary>
         <div className="mt-3 space-y-3 bg-white border border-stone-200 rounded-xl p-3">
           <div>
-            <span className="text-xs text-stone-500 block mb-1">الموسم</span>
+            <span className="text-xs text-stone-500 block mb-1">{t("wardrobe.season")}</span>
             <div className="flex gap-2 flex-wrap">
               {SEASONS.map((s) => (
                 <button
-                  key={s}
+                  key={s.v}
                   type="button"
-                  onClick={() => toggleMulti("season", s)}
+                  onClick={() => toggleMulti("season", s.v)}
                   className={`px-2.5 py-1 rounded-full text-xs border ${
-                    filters.season.includes(s)
+                    filters.season.includes(s.v)
                       ? "bg-teal-700 text-white border-teal-700"
                       : "bg-white text-stone-600 border-stone-300"
                   }`}
                 >
-                  {SEASON_AR[s]}
+                  {t(s.k)}
                 </button>
               ))}
             </div>
           </div>
           <div>
-            <span className="text-xs text-stone-500 block mb-1">ملاءمة الطقس</span>
+            <span className="text-xs text-stone-500 block mb-1">{t("wardrobe.weather")}</span>
             <div className="flex gap-2 flex-wrap">
               {WEATHERS.map((w) => (
                 <button
-                  key={w}
+                  key={w.v}
                   type="button"
-                  onClick={() => toggleMulti("weather_fit", w)}
+                  onClick={() => toggleMulti("weather_fit", w.v)}
                   className={`px-2.5 py-1 rounded-full text-xs border ${
-                    filters.weather_fit.includes(w)
+                    filters.weather_fit.includes(w.v)
                       ? "bg-teal-700 text-white border-teal-700"
                       : "bg-white text-stone-600 border-stone-300"
                   }`}
                 >
-                  {WEATHER_AR[w]}
+                  {t(w.k)}
                 </button>
               ))}
             </div>
           </div>
           <div>
-            <span className="text-xs text-stone-500 block mb-1">المناسبة</span>
+            <span className="text-xs text-stone-500 block mb-1">{t("wardrobe.occasion")}</span>
             <div className="flex gap-2 flex-wrap">
               {OCCASIONS.map((o) => (
                 <button
-                  key={o}
+                  key={o.v}
                   type="button"
-                  onClick={() => toggleMulti("occasion", o)}
+                  onClick={() => toggleMulti("occasion", o.v)}
                   className={`px-2.5 py-1 rounded-full text-xs border ${
-                    filters.occasion.includes(o)
+                    filters.occasion.includes(o.v)
                       ? "bg-teal-700 text-white border-teal-700"
                       : "bg-white text-stone-600 border-stone-300"
                   }`}
                 >
-                  {OCCASION_AR[o]}
+                  {t(o.k)}
                 </button>
               ))}
             </div>
@@ -364,7 +400,6 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
         </div>
       </details>
 
-      {/* Active chips */}
       {chips.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-4">
           {chips.map((chip, idx) => (
@@ -373,7 +408,7 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
               type="button"
               onClick={() => removeChip(chip)}
               className="text-xs bg-teal-50 text-teal-800 border border-teal-200 rounded-full px-3 py-1 hover:bg-teal-100"
-              title="إزالة الفلتر"
+              title="×"
             >
               {chip.label} ✕
             </button>
@@ -381,18 +416,17 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
         </div>
       )}
 
-      {/* Grid or no-match */}
       {visible.length === 0 ? (
         <div className="bg-white border border-stone-200 rounded-2xl p-10 text-center">
           <div className="text-4xl mb-3">🔍</div>
-          <h3 className="text-lg font-semibold text-stone-900">لا توجد قطع مطابقة</h3>
-          <p className="text-stone-500 mt-1 mb-5">جرّب تعديل الفلاتر أو امسحها لعرض كل القطع.</p>
+          <h3 className="text-lg font-semibold text-stone-900">{t("wardrobe.noMatchesTitle")}</h3>
+          <p className="text-stone-500 mt-1 mb-5">{t("wardrobe.noMatchesDesc")}</p>
           <button
             type="button"
             onClick={clearAll}
             className="bg-teal-700 hover:bg-teal-800 text-white px-5 py-2 rounded-lg text-sm font-medium"
           >
-            مسح الفلاتر
+            {t("wardrobe.clearFilters")}
           </button>
         </div>
       ) : (
@@ -402,32 +436,31 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
               key={item.id}
               type="button"
               onClick={() => setEditing({ ...item })}
-              className="bg-white border border-stone-200 rounded-xl overflow-hidden text-right hover:shadow-md transition group"
+              className="bg-white border border-stone-200 rounded-xl overflow-hidden text-start hover:shadow-md transition group"
             >
               <div className="aspect-square bg-stone-100 relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={item.image_url} alt={item.type} className="w-full h-full object-cover group-hover:scale-[1.02] transition" />
                 {(item.confidence ?? 1) < 0.7 && (
-                  <span className="absolute top-2 right-2 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
-                    تأكيد
+                  <span className="absolute top-2 end-2 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
+                    {t("wardrobe.confirmBadge")}
                   </span>
                 )}
               </div>
               <div className="p-3">
-                <p className="text-sm font-medium text-stone-800">{TYPE_AR[item.type] || item.type}</p>
-                <p className="text-xs text-stone-500">{item.color || "بدون لون"}</p>
+                <p className="text-sm font-medium text-stone-800">{typeLabel(item.type, t)}</p>
+                <p className="text-xs text-stone-500">{item.color || t("wardrobe.noColor")}</p>
               </div>
             </button>
           ))}
         </div>
       )}
 
-      {/* Edit modal */}
       {editing && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-auto p-5">
             <div className="flex justify-between items-center mb-3">
-              <h3 className="font-bold text-lg">تفاصيل القطعة</h3>
+              <h3 className="font-bold text-lg">{t("wardrobe.detailsTitle")}</h3>
               <button onClick={() => setEditing(null)} className="text-stone-400">✕</button>
             </div>
 
@@ -438,19 +471,19 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
 
             <div className="grid grid-cols-2 gap-3 text-sm mb-4">
               <label>
-                <span className="text-stone-500 text-xs">النوع</span>
+                <span className="text-stone-500 text-xs">{t("wardrobe.type")}</span>
                 <select
                   value={editing.type}
                   onChange={(e) => setEditing({ ...editing, type: e.target.value })}
                   className="mt-1 w-full border rounded-lg px-2 py-1.5"
                 >
-                  {TYPES.map((t) => (
-                    <option key={t.v} value={t.v}>{t.l}</option>
+                  {TYPES.map((tp) => (
+                    <option key={tp.v} value={tp.v}>{t(tp.k)}</option>
                   ))}
                 </select>
               </label>
               <label>
-                <span className="text-stone-500 text-xs">اللون</span>
+                <span className="text-stone-500 text-xs">{t("wardrobe.color")}</span>
                 <input
                   value={editing.color || ""}
                   onChange={(e) => setEditing({ ...editing, color: e.target.value })}
@@ -458,7 +491,7 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
                 />
               </label>
               <label>
-                <span className="text-stone-500 text-xs">النمط</span>
+                <span className="text-stone-500 text-xs">{t("wardrobe.pattern")}</span>
                 <select
                   value={editing.pattern || "solid"}
                   onChange={(e) => setEditing({ ...editing, pattern: e.target.value })}
@@ -470,7 +503,7 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
                 </select>
               </label>
               <label>
-                <span className="text-stone-500 text-xs">الستايل</span>
+                <span className="text-stone-500 text-xs">{t("wardrobe.style")}</span>
                 <select
                   value={editing.style || "minimal"}
                   onChange={(e) => setEditing({ ...editing, style: e.target.value })}
@@ -484,60 +517,60 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
             </div>
 
             <div className="mb-3">
-              <span className="text-xs text-stone-500 block mb-1">الموسم</span>
+              <span className="text-xs text-stone-500 block mb-1">{t("wardrobe.season")}</span>
               <div className="flex gap-2 flex-wrap">
                 {SEASONS.map((s) => (
                   <button
-                    key={s}
+                    key={s.v}
                     type="button"
-                    onClick={() => toggleEditArray("season", s)}
+                    onClick={() => toggleEditArray("season", s.v)}
                     className={`px-2.5 py-1 rounded-full text-xs border ${
-                      (editing.season || []).includes(s)
+                      (editing.season || []).includes(s.v)
                         ? "bg-teal-700 text-white border-teal-700"
                         : "bg-white text-stone-600 border-stone-300"
                     }`}
                   >
-                    {SEASON_AR[s]}
+                    {t(s.k)}
                   </button>
                 ))}
               </div>
             </div>
 
             <div className="mb-3">
-              <span className="text-xs text-stone-500 block mb-1">ملاءمة الطقس</span>
+              <span className="text-xs text-stone-500 block mb-1">{t("wardrobe.weather")}</span>
               <div className="flex gap-2 flex-wrap">
                 {WEATHERS.map((w) => (
                   <button
-                    key={w}
+                    key={w.v}
                     type="button"
-                    onClick={() => toggleEditArray("weather_fit", w)}
+                    onClick={() => toggleEditArray("weather_fit", w.v)}
                     className={`px-2.5 py-1 rounded-full text-xs border ${
-                      (editing.weather_fit || []).includes(w)
+                      (editing.weather_fit || []).includes(w.v)
                         ? "bg-teal-700 text-white border-teal-700"
                         : "bg-white text-stone-600 border-stone-300"
                     }`}
                   >
-                    {WEATHER_AR[w]}
+                    {t(w.k)}
                   </button>
                 ))}
               </div>
             </div>
 
             <div className="mb-4">
-              <span className="text-xs text-stone-500 block mb-1">المناسبة</span>
+              <span className="text-xs text-stone-500 block mb-1">{t("wardrobe.occasion")}</span>
               <div className="flex gap-2 flex-wrap">
                 {OCCASIONS.map((o) => (
                   <button
-                    key={o}
+                    key={o.v}
                     type="button"
-                    onClick={() => toggleEditArray("occasion", o)}
+                    onClick={() => toggleEditArray("occasion", o.v)}
                     className={`px-2.5 py-1 rounded-full text-xs border ${
-                      (editing.occasion || []).includes(o)
+                      (editing.occasion || []).includes(o.v)
                         ? "bg-teal-700 text-white border-teal-700"
                         : "bg-white text-stone-600 border-stone-300"
                     }`}
                   >
-                    {OCCASION_AR[o]}
+                    {t(o.k)}
                   </button>
                 ))}
               </div>
@@ -549,7 +582,7 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
                 onClick={() => deleteItem(editing.id)}
                 className="text-red-600 hover:underline text-sm"
               >
-                حذف
+                {t("common.delete")}
               </button>
               <button
                 type="button"
@@ -557,7 +590,7 @@ export function WardrobeClient({ initialItems }: { initialItems: WardrobeItem[] 
                 onClick={saveEdit}
                 className="bg-teal-700 hover:bg-teal-800 text-white px-5 py-2 rounded-lg text-sm font-medium"
               >
-                {saving ? "جارٍ الحفظ..." : "حفظ"}
+                {saving ? t("common.saving") : t("common.save")}
               </button>
             </div>
           </div>
