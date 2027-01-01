@@ -1,6 +1,6 @@
 'use client';
 
-import { useSession } from '@/lib/session';
+import { useState } from 'react';
 import Link from 'next/link';
 
 export default function SettingsPage() {
@@ -44,6 +44,13 @@ export default function SettingsPage() {
                             />
                         </div>
                     </div>
+
+                    <Link
+                        href="/profile"
+                        className="block mt-4 inline-block bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-xl font-semibold shadow-lg transition-all"
+                    >
+                        ✏️ حفظ التغييرات
+                    </Link>
                 </section>
 
                 {/* Language & Region */}
@@ -77,18 +84,37 @@ export default function SettingsPage() {
                     </div>
                 </section>
 
-                {/* Delete Account */}
+                {/* Privacy & Security */}
                 <section className="bg-white rounded-2xl shadow-xl p-6">
-                    <h2 className="text-xl font-semibold text-gray-900 mb-4">حذف الحساب</h2>
-                    <p className="text-sm text-gray-600 mb-4">
-                        عند حذف حسابك، سيتم مسح جميع بياناتك وصور ملابسك بشكل نهائي.
-                    </p>
+                    <h2 className="text-xl font-semibold text-gray-900 mb-4">خصوصية والأمان</h2>
                     
+                    <div className="space-y-4">
+                        <label className="flex items-center gap-3">
+                            <input
+                                type="checkbox"
+                                checked={settings.privacyMode}
+                                onChange={(e) => setSettings({...settings, privacyMode: e.target.checked})}
+                                className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
+                            />
+                            <span className="text-sm text-gray-700">وضع الخصوصية (إخفاء بيانات الشخصية)</span>
+                        </label>
+
+                        <label className="flex items-center gap-3">
+                            <input
+                                type="checkbox"
+                                checked={settings.twoFactor}
+                                onChange={(e) => setSettings({...settings, twoFactor: e.target.checked})}
+                                className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
+                            />
+                            <span className="text-sm text-gray-700">تفعيل المصادقة الثنائية</span>
+                        </label>
+                    </div>
+
                     <Link
                         href="/account/delete"
-                        className="inline-block bg-red-600 hover:bg-red-700 text-white px-8 py-4 rounded-xl font-semibold shadow-lg transition-all"
+                        className="block mt-4 bg-red-600 hover:bg-red-700 text-white px-8 py-4 rounded-xl font-semibold shadow-lg transition-all"
                     >
-                        🗑️ حذف حسابي نهائيًا
+                        🗑️ حذف الحساب النهائي
                     </Link>
                 </section>
             </div>
