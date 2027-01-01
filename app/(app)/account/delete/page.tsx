@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 export default function DeleteAccountPage() {
     return (
         <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-cyan-50">
