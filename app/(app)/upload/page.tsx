@@ -1,11 +1,12 @@
 'use client';
 
-import Link from 'next/link';
+import { useState } from 'react';
 
 export default function UploadPage() {
     const [isDragging, setIsDragging] = useState(false);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [classificationData, setClassificationData] = useState<any>(null);
+    const [isLoading, setIsLoading] = useState(false);
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-cyan-50">
@@ -52,8 +53,20 @@ export default function UploadPage() {
                     </div>
                 )}
 
+                {/* Loading State */}
+                {isLoading && (
+                    <div className="mt-6">
+                        <p className="text-gray-700 font-medium mb-3">جاري التحليل...</p>
+                        <div className="animate-pulse">
+                            <div className="h-12 bg-gray-200 rounded w-full"></div>
+                            <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                            <div className="h-4 bg-gray-200 rounded w-full"></div>
+                        </div>
+                    </div>
+                )}
+
                 {/* Classification Info */}
-                {classificationData && (
+                {!isLoading && classificationData && (
                     <div className="mt-6 bg-white rounded-xl p-6 shadow-md">
                         <h3 className="font-semibold text-gray-900 mb-4">تصنيف الصورة</h3>
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -88,6 +101,17 @@ function handleFileChange((e: ChangeEvent<HTMLInputElement>) {
 })
 
 async function classifyImage(file: File) {
+    setIsLoading(true);
     // In production: call /api/classify with image data
-    setClassificationData({});
+    setTimeout(() => {
+        setClassificationData({
+            type: 'top',
+            color: 'blue',
+            material: 'cotton',
+            styleTags: ['casual', 'formal'],
+            season: 'spring',
+            occasion: 'work'
+        });
+        setIsLoading(false);
+    }, 2000);
 }
