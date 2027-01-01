@@ -1,16 +1,97 @@
-import { createClient } from "@/lib/supabase/server";
-import { SettingsClient } from "@/components/settings-client";
+'use client';
 
-export default async function SettingsPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+import { useState } from 'react';
+import Link from 'next/link';
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("display_name, locale, city, location_opt_in, privacy_default")
-    .eq("id", user.id)
-    .maybeSingle();
+export default function SettingsPage() {
+    const [settings, setSettings] = useState({
+        displayName: '',
+        language: 'ar',
+        city: '',
+        locationAccess: true,
+        privacyMode: false
+    });
 
-  return <SettingsClient initialProfile={profile} email={user.email ?? null} />;
+    return (
+        <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-cyan-50">
+            <Navbar />
+            
+            <div className="container mx-auto px-4 py-12 max-w-2xl">
+                <h1 className="text-3xl font-bold text-gray-900 mb-8">الإعدادات</h1>
+
+                {/* Personal Info */}
+                <section className="bg-white rounded-2xl shadow-xl p-6 mb-6">
+                    <h2 className="text-xl font-semibold text-gray-900 mb-4">معلوماتك الشخصية</h2>
+                    
+                    <div className="space-y-4">
+                        <div>
+                            <label className="block text-sm text-gray-700 mb-2">اسم العرض</label>
+                            <input
+                                type="text"
+                                value={settings.displayName}
+                                onChange={(e) => setSettings({...settings, displayName: e.target.value})}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-emerald-600 transition-colors"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm text-gray-700 mb-2">البلد</label>
+                            <input
+                                type="text"
+                                value={settings.city}
+                                onChange={(e) => setSettings({...settings, city: e.target.value})}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-emerald-600 transition-colors"
+                            />
+                        </div>
+                    </div>
+                </section>
+
+                {/* Language & Region */}
+                <section className="bg-white rounded-2xl shadow-xl p-6 mb-6">
+                    <h2 className="text-xl font-semibold text-gray-900 mb-4">اللغة والمنطقة</h2>
+                    
+                    <div className="space-y-4">
+                        <div>
+                            <label className="block text-sm text-gray-700 mb-2">اللغة</label>
+                            <select
+                                value={settings.language}
+                                onChange={(e) => setSettings({...settings, language: e.target.value})}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-emerald-600 transition-colors"
+                            >
+                                <option value="ar">العربية</option>
+                                <option value="en">English</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm text-gray-700 mb-2">تفعيل الوصول للموقع</label>
+                            <button
+                                onClick={() => setSettings({...settings, locationAccess: !settings.locationAccess})}
+                                className={`w-full px-4 py-3 rounded-xl font-medium transition-all ${
+                                    settings.locationAccess ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-700'
+                                }`}
+                            >
+                                {settings.locationAccess ? '✅ مفعل' : '❌ معطل'}
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                {/* Delete Account */}
+                <section className="bg-white rounded-2xl shadow-xl p-6">
+                    <h2 className="text-xl font-semibold text-gray-900 mb-4">حذف الحساب</h2>
+                    <p className="text-sm text-gray-600 mb-4">
+                        عند حذف حسابك، سيتم مسح جميع بياناتك وصور ملابسك بشكل نهائي.
+                    </p>
+                    
+                    <Link
+                        href="/account/delete"
+                        className="inline-block bg-red-600 hover:bg-red-700 text-white px-8 py-4 rounded-xl font-semibold shadow-lg transition-all"
+                    >
+                        🗑️ حذف حسابي نهائيًا
+                    </Link>
+                </section>
+            </div>
+        </div>
+    );
 }
