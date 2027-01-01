@@ -1,13 +1,42 @@
-# مرجع الـ API
+# API Reference - ClosetStylist
 
-| Method | Endpoint | الوصف | المصادقة |
-|---|---|---|---|
-| GET | /api/weather?lat=&lon= أو ?city= | جلب الطقس الحالي | مستخدم مسجل |
-| POST | /api/remove-bg | إزالة خلفية صورة وتخزينها | مستخدم مسجل |
-| POST | /api/classify | تصنيف صورة ملابس | مستخدم مسجل (Rate limit 20/h) |
-| POST | /api/generate-outfit | توليد تنسيق من القطع | مستخدم مسجل (Rate limit 30/h) |
-| POST | /api/share/create | إنشاء رابط مشاركة عام | مالك التنسيق |
-| POST | /api/share/revoke | إلغاء رابط مشاركة | مالك التنسيق |
-| POST | /api/report | الإبلاغ عن رابط عام | عام (Rate limit 1/h/link) |
-| GET/PUT | /api/profile | قراءة/تحديث البروفايل | مستخدم مسجل |
-| POST | /api/account/delete | حذف الحساب والملفات نهائيًا | مستخدم مسجل |
+## Base URL: `https://closetstylist.yourdomain.com/api`
+
+### Auth Endpoints
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/auth/signin` | Sign in with credentials |
+| GET | `/api/auth/verify` | Verify auth token |
+| DELETE | `/api/auth/signout` | Sign out user |
+
+### Upload & Processing
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/upload` | Upload image with classification |
+| POST | `/api/remove-bg` | Remove background from image |
+| POST | `/api/classify` | Classify clothing item |
+| GET | `/api/items` | Get user's items |
+
+### Outfit Generation
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/generate-outfit` | Generate outfit from items |
+| POST | `/api/outfit/[id]/rate` | Rate an outfit |
+
+### Weather
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/weather?city=Dubai` | Get weather data |
+
+### Shares & Public Access
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/share/create` | Create public sharing link |
+| POST | `/api/share/revoke` | Revoke a share |
+| GET | `/api/shares/[token]` | Get outfit from share |
+
+### User Account
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/profile` | Get user profile |
+| POST | `/api/account/delete` | Delete account |
