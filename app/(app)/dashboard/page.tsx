@@ -1,8 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { useSession } from '@/lib/session';
+import { useState } from 'react';
+import Image from 'next/image';
 
 export default function DashboardPage() {
+    const supabase = useSession();
+    const [user] = useState(() => ({ email: "user@example.com" }));
+
     return (
         <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-cyan-50">
             <Navbar />
@@ -17,11 +23,11 @@ export default function DashboardPage() {
                 {/* Quick Stats */}
                 <div className="grid md:grid-cols-4 gap-6 mb-12">
                     {[{
-                        title: 'تنسيقات الأزياء',
-                        value: '18'
-                    }, {
                         title: 'قطع الملابس',
                         value: '25'
+                    }, {
+                        title: 'تنسيقات الأزياء',
+                        value: '18'
                     }, {
                         title: 'التقييمات المتوسطة',
                         value: '4.2/5'
@@ -58,6 +64,23 @@ export default function DashboardPage() {
                             </Link>
                         ))}
                     </div>
+                </div>
+
+                {/* User Info Section */}
+                <div className="bg-white rounded-2xl shadow-xl p-8 mt-6">
+                    <h2 className="text-2xl font-bold text-gray-900 mb-6">معلومات المستخدم</h2>
+                    
+                    <div className="flex items-center gap-4 mb-4">
+                        <div className="w-16 h-16 bg-gradient-to-br from-emerald-100 to-cyan-100 flex items-center justify-center text-3xl">{"😀"}</div>
+                        <div>
+                            <p className="font-semibold text-gray-900">{user.email}</p>
+                            <p className="text-sm text-gray-600">مستخدم منذ 2024</p>
+                        </div>
+                    </div>
+
+                    <Link href="/profile" className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-4 rounded-xl font-semibold shadow-lg transition-all">
+                        ✏️ تعديل الملف الشخصي
+                    </Link>
                 </div>
             </div>
         </div>
