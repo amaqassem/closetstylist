@@ -1,4 +1,5 @@
-'use client';
+// lib/loader.ts
+import { useState, useEffect } from 'react';
 
 export function useLoader<T>(initialValue: T, fetchFn: () => Promise<T>) {
     const [data, setData] = useState<T | null>(null);

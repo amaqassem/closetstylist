@@ -1,5 +1,4 @@
-'use client';
-
+// lib/performance-monitor.ts
 import { useState, useEffect } from 'react';
 
 interface PerformanceMetrics {

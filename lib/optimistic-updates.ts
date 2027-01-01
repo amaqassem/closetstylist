@@ -1,5 +1,4 @@
-'use client';
-
+// lib/optimistic-updates.ts
 export function useOptimisticUpdate<T>(stateKey: string, initialState: T) {
     const [optimisticState, setOptimisticState] = useState(initialState);
     
