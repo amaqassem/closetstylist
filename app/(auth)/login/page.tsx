@@ -1,32 +1,27 @@
-import { createClient } from '@/lib/supabase/server';
-import { redirect } from 'next/navigation';
+'use client';
 
-export default async function LoginPage() {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (user) {
-        redirect('/wardrobe');
-    }
+export default function LoginPage() {
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState('');
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-cyan-50 flex items-center justify-center px-4">
             <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8">
+                {/* Logo */}
                 <div className="text-center mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900">{"خزانتي"}</h1>
-                    <p className="text-gray-600 mt-2">مرحباً بك</p>
+                    <h1 className="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-cyan-600 bg-clip-text text-transparent">{"خزانتي"}</h1>
+                    <p className="text-gray-600 mt-2">مرحباً بك مجدداً</p>
                 </div>
 
-                {/* Google Sign-in Button (placeholder) */}
+                {/* Google Sign-in */}
                 <button
-                    onClick={async () => {
-                        // In production: handle Google OAuth
-                        const { data } = await supabase.auth.signInWithOAuth({
-                            provider: 'google',
-                        });
-                        window.location.href = data.url;
+                    onClick={() => {
+                        setIsLoading(true);
+                        setError('');
+                        // Simulate OAuth flow
+                        setTimeout(() => setIsLoading(false), 2000);
                     }}
-                    className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-white border-2 border-gray-300 hover:border-emerald-600 text-gray-700 rounded-xl font-semibold transition-all"
+                    className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-white border-2 border-gray-300 hover:border-emerald-600 text-gray-700 rounded-xl font-semibold transition-all mb-4"
                 >
                     <svg className="w-5 h-5" viewBox="0 0 24 24">
                         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.25c2.08-1.92 3.28-4.72 3.28-8.09z"/>
@@ -37,19 +32,25 @@ export default async function LoginPage() {
                     <span>تسجيل الدخول عبر Google</span>
                 </button>
 
-                {/* Email/Password (placeholder) */}
-                <div className="mt-6 space-y-4">
+                {/* Email/Password Form */}
+                <div className="space-y-4">
                     <input
                         type="email"
-                        placeholder="بريدك الإلكتروني"
+                        placeholder="بريدك الإلكتروني" 
                         className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-emerald-600 transition-colors"
                     />
                     <input
                         type="password"
-                        placeholder="كلمة المرور"
+                        placeholder="كلمة المرور" 
                         className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-emerald-600 transition-colors"
                     />
                 </div>
+
+                {error && (
+                    <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg p-3 mt-4">
+                        {error}
+                    </div>
+                )}
 
                 <Link href="/login#forgot" className="block text-center text-sm text-emerald-600 hover:text-emerald-700 mt-6">
                     نسيت كلمة المرور؟
