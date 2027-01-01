@@ -1,3 +1,7 @@
+'use client';
+
+import Link from 'next/link';
+
 export default function OutfitDetailPage() {
     const [rating, setRating] = useState(0);
     const [feedback, setFeedback] = useState('');
