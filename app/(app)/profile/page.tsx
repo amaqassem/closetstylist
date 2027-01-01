@@ -1,6 +1,6 @@
 'use client';
 
-import { useSession } from '@/lib/session';
+import { useLoader } from '@/lib/loader';
 import Link from 'next/link';
 
 export default function ProfilePage() {
