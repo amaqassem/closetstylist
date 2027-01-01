@@ -3,7 +3,8 @@
 export default function UploadPage() {
     const [isDragging, setIsDragging] = useState(false);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-    
+    const [classificationData, setClassificationData] = useState<any>(null);
+
     return (
         <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-cyan-50">
             <Navbar />
@@ -38,7 +39,7 @@ export default function UploadPage() {
                         📸
                     </div>
                     <p className="text-lg text-gray-700 font-medium">أو اسحب وأفك الصور هنا</p>
-                    <p className="text-sm text-gray-500 mt-2">صيغ مدعومة: JPG, PNG, WEBP</p>
+                    <p className="text-sm text-gray-500 mt-2">صيغ مدعودة: JPG, PNG, WEBP</p>
                 </div>
 
                 {/* Preview */}
@@ -74,4 +75,17 @@ export default function UploadPage() {
             </div>
         </div>
     );
+}
+
+function handleFileChange((e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files[0];
+    if (file) {
+        setPreviewUrl(URL.createObjectURL(file));
+        classifyImage(file);
+    }
+})
+
+async function classifyImage(file: File) {
+    // In production: call /api/classify with image data
+    setClassificationData({});
 }
