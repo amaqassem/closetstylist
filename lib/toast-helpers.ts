@@ -1,6 +1,8 @@
 'use client';
 
-export const useToast = () => {
+import { useState } from 'react';
+
+export function useToast() {
     const [toasts, setToasts] = useState([]);
 
     const addToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
@@ -16,4 +18,4 @@ export const useToast = () => {
     };
 
     return { toasts, addToast, removeToast };
-};
+}

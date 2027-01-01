@@ -1,8 +1,5 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
-
 export default function FilterBar({ filters, setFilters, activeFilter, setActiveFilter }: {
     filters: any;
     setFilters: (f: any) => void;
