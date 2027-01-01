@@ -1,16 +1,10 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 export default function SettingsPage() {
-    const [settings, setSettings] = useState({
-        displayName: '',
-        language: 'ar',
-        city: '',
-        locationAccess: true,
-        privacyMode: false
-    });
+    const router = useRouter();
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-cyan-50">
@@ -28,8 +22,7 @@ export default function SettingsPage() {
                             <label className="block text-sm text-gray-700 mb-2">اسم العرض</label>
                             <input
                                 type="text"
-                                value={settings.displayName}
-                                onChange={(e) => setSettings({...settings, displayName: e.target.value})}
+                                defaultValue="أحمد محمد"
                                 className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-emerald-600 transition-colors"
                             />
                         </div>
@@ -38,8 +31,7 @@ export default function SettingsPage() {
                             <label className="block text-sm text-gray-700 mb-2">البلد</label>
                             <input
                                 type="text"
-                                value={settings.city}
-                                onChange={(e) => setSettings({...settings, city: e.target.value})}
+                                defaultValue="دبي"
                                 className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-emerald-600 transition-colors"
                             />
                         </div>
@@ -54,8 +46,7 @@ export default function SettingsPage() {
                         <div>
                             <label className="block text-sm text-gray-700 mb-2">اللغة</label>
                             <select
-                                value={settings.language}
-                                onChange={(e) => setSettings({...settings, language: e.target.value})}
+                                defaultValue="ar"
                                 className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-emerald-600 transition-colors"
                             >
                                 <option value="ar">العربية</option>
@@ -66,12 +57,11 @@ export default function SettingsPage() {
                         <div>
                             <label className="block text-sm text-gray-700 mb-2">تفعيل الوصول للموقع</label>
                             <button
-                                onClick={() => setSettings({...settings, locationAccess: !settings.locationAccess})}
-                                className={`w-full px-4 py-3 rounded-xl font-medium transition-all ${
-                                    settings.locationAccess ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-700'
-                                }`}
+                                onClick={() => router.push('/')}  
+                                disabled
+                                className="w-full px-4 py-3 rounded-xl font-medium transition-all bg-emerald-600 text-white cursor-not-allowed"
                             >
-                                {settings.locationAccess ? '✅ مفعل' : '❌ معطل'}
+                                ✅ مفعل
                             </button>
                         </div>
                     </div>
