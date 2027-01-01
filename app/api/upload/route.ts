@@ -43,11 +43,3 @@ async function processImage(file: File): Promise<any> {
         confidenceScore: 95.0
     };
 }
-
-// app/api/items/route.ts
-export async function GET(request: Request) {
-    return new Response(JSON.stringify([]), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-    });
-}

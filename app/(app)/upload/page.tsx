@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 export default function UploadPage() {
     const [isDragging, setIsDragging] = useState(false);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
