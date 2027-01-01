@@ -3,13 +3,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 
-export default function FilterBar({ filters, setFilters }: {
+export default function FilterBar({ filters, setFilters, activeFilter, setActiveFilter }: {
     filters: any;
     setFilters: (f: any) => void;
+    activeFilter: string;
+    setActiveFilter: (f: string) => void;
 }) {
-    const [activeFilter, setActiveFilter] = useState('all');
-    const colors = ['white', 'black', 'gray', 'red', 'blue', 'green', 'yellow'];
-    
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
     return (
         <div className="bg-white border-b border-gray-200 sticky top-16 z-40">
             {/* Tabs */}
@@ -31,7 +32,7 @@ export default function FilterBar({ filters, setFilters }: {
 
             {/* Color Filter */}
             <div className="container mx-auto px-4 py-3 flex items-center gap-2 overflow-x-auto">
-                {colors.map(color => (
+                {['white', 'black', 'gray', 'red', 'blue', 'green', 'yellow'].map(color => (
                     <button
                         key={color}
                         onClick={() => setFilters({ ...filters, color })}

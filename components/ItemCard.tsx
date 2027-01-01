@@ -1,6 +1,8 @@
 'use client';
 
-export default function ItemCard({ item }: { item: { id: string; type: string; name: string; color: string; image?: string } }) {
+import Link from 'next/link';
+
+export default function ItemCard({ item, filters }: { item: any; filters: any }) {
     return (
         <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-all group">
             {/* Image */}
@@ -27,14 +29,12 @@ export default function ItemCard({ item }: { item: { id: string; type: string; n
                 </div>
                 
                 {/* Actions */}
-                <div className="flex gap-2 mt-4">
-                    <Link
-                        href={`/outfit/${item.id}`}
-                        className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg font-medium transition-colors"
-                    >
-                        عرض
-                    </Link>
-                </div>
+                <Link
+                    href={`/outfit/${item.id}`}
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg font-medium transition-colors"
+                >
+                    عرض
+                </Link>
             </div>
         </div>
     );
